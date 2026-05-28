@@ -1,0 +1,54 @@
+﻿@rendermode InteractiveServer
+@inject IJSRuntime JS
+
+<button class="theme-button" @onclick="ToggleTheme">
+    @buttonText
+</button>
+
+@code {
+    private string currentTheme = "light-mode";
+    private string buttonText = "Switch to Dark Mode";
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            var savedTheme = await JS.InvokeAsync<string>("localStorage.getItem", "theme");
+
+            if (!string.IsNullOrEmpty(savedTheme))
+            {
+                currentTheme = savedTheme;
+            }
+
+            await ApplyTheme();
+            StateHasChanged();
+        }
+    }
+
+    private async Task ToggleTheme()
+    {
+        if (currentTheme == "light-mode")
+        {
+            currentTheme = "dark-mode";
+            buttonText = "Switch to Light Mode";
+        }
+        else
+        {
+            currentTheme = "light-mode";
+            buttonText = "Switch to Dark Mode";
+        }
+
+        await JS.InvokeVoidAsync("localStorage.setItem", "theme", currentTheme);
+        await ApplyTheme();
+    }
+
+    private async Task ApplyTheme()
+    {
+        buttonText = currentTheme == "dark-mode"
+            ? "Switch to Light Mode"
+            : "Switch to Dark Mode";
+
+        await JS.InvokeVoidAsync("eval",
+            $"document.body.className = '{currentTheme}'");
+    }
+}
